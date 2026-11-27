@@ -2,7 +2,8 @@
 
 Term project for **DSA4050A Deep Learning for Computer Vision** (USIU-Africa, lecturer Dr. Edward Ombui).
 Pair project (Student A / Student B), four weeks, **due Week 13**.
-Team: **Calvin Gacheru** and **Lesala**. Which of them is Student A and which is Student B has not been recorded yet.
+Team: **Student A = Lesala** (CLAHE/sharpening, WCE, JPEG robustness, field protocol/metadata).
+**Student B = Calvin Gacheru** (loader/split, YOLO ROI + ResNet50 baseline, augmentation + Triplet/FaceNet, latency + t-SNE).
 Repo: https://github.com/Calvin-Gacheru/Mpala-Cow-Muzzle-Identification (**public**, branch `main`). The course PDFs are git-ignored.
 
 Goal: identify individual cattle from close-up photos of the muzzle. Its bead-and-ridge pattern is unique and permanent, like a
@@ -88,6 +89,20 @@ Week 2 also requires VGG16_BN and ResNet50 baselines trained with SGD or Adam an
   - The Jupyter kernel is registered as **"Python 3.11 (mpala)"**. Or run `uv run jupyter lab`.
   - The Roboflow key goes in `.env` as `ROBOFLOW_API_KEY` (copy from `.env.example`; `.env` is git-ignored).
 - The notebooks were written for Colab and are being rewritten to run locally. The Colab-era notes below describe the original layout.
+- **Colab state when compute ran out:** only Week 1 finished (its outputs are on Drive at `MyDrive/MPALA/week1/`). Week 2 onward has never run, so YOLO training, cropping and all model training happen locally.
+- **Measured CPU speed (4 threads, batch 16):**
+
+  | Model | Training | Inference |
+  |---|---|---|
+  | ResNet50 at 300 px | 1,340 ms/img, about 58 min/epoch | 300 ms/img |
+  | ResNet50 at 224 px | 536 ms/img, about 23 min/epoch | 152 ms/img |
+  | ResNet18 at 224 px | 185 ms/img, about 8 min/epoch | 60 ms/img |
+
+- **Chosen strategy: hybrid.** It keeps the compute to about a day:
+  1. The ablation grid (CE / WCE / triplet heads, and the baseline comparisons) trains on **cached frozen-backbone features**.
+     Features are extracted once per backbone and preprocessing variant, and each head then trains in minutes.
+  2. **One partial fine-tune** (ResNet50, `layer4` + head only, 224 px, about 10 epochs, heavy augmentation) covers the fine-tuning and augmentation requirements.
+  3. State this compute constraint and the deviations it forces (224 px, partial fine-tuning, fewer epochs) in the report.
 - Originally ran on **Google Colab** with a T4 GPU. Notebooks run end to end and resume from checkpoints on Drive.
 - Roboflow workspace `mpala-cow-muzzle-dataset`, project `muzzle-annotation-0fzpo`, exported as `yolov8` (YOLO txt).
   The API key is stored as the Colab secret `ROBOFLOW_API_KEY`. **Never hard-code it.**
