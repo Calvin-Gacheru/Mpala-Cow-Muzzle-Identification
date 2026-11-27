@@ -1,0 +1,29 @@
+# Python / uv
+__pycache__/
+*.py[oc]
+.venv/
+*.egg-info/
+
+# Secrets (Roboflow API key lives in .env)
+.env
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Data and generated outputs (large; regenerate from Roboflow / notebooks)
+mpala_data/
+MPALA/
+mpala_outputs/
+mpala_src/
+runs/
+yolo_runs/
+*.pt
+*.pth
+*.zip
+
+# Course handouts (lecturer's material; repo is public)
+*.pdf
+
+# OS / editor
+.DS_Store
+.vscode/
