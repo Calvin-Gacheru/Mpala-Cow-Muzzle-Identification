@@ -73,14 +73,17 @@ Week 2 also requires VGG16_BN and ResNet50 baselines trained with SGD or Adam an
   `cattle_<animal_id>_<n>.jpg` as a fallback.
 - Seed is **42** everywhere. Images are MD5-verified between weeks so every week uses byte-identical data.
 
-## Week 1 results (Colab run, Roboflow version 2, preprocessing = auto-orient only)
-- 4,681 images from 243 animals after ingestion. **4,675 images from 241 animals kept** (2 animals had fewer than 4 images).
-- Images per animal: min 4, median 16, mean 19.4, max 63. Imbalance ratio 15.8. 33 animals have fewer than 10 images.
-- Split, by animals / images: **train 162 / 3,257**, **val 37 / 710**, **test 42 / 708**. All leakage checks pass.
-- Roboflow's own random split put 223 of 241 animals (93 %) into more than one split.
-- 501 images have no muzzle box. 1,653 images had a tag/filename mismatch; the tag wins.
-- Most photos are large (most common size 6000×4000; smallest 851×780). 2.3 % of muzzle ROIs are under 300 px.
-- No EXIF data survives the Roboflow export, so capture time and device are unknown.
+## Week 1 results (local run; this supersedes the Colab run)
+- Roboflow version 2 has 4,994 images of 244 animals. Each image has exactly one ID tag; the project holds 5,466 images in total.
+- **The Colab run silently lost 313 HEIC uploads** (it restored the `.heic` extension, which the image filter skipped). The local version keeps the real `.jpg` extension, so they are retained.
+- Tag `0656` is a typo for `066` (confirmed by the 33 `cattle_066_<n>` filenames). It is corrected via `ID_CORRECTIONS` and logged as `tag_corrected`.
+  `MM105` (7 Nov evening) and `M105` (9 Nov morning) are kept separate because nothing shows they are the same cow; this needs checking with the field team.
+- **Kept: 4,986 images of 242 animals.** `L11` and `M6` (3 images each) are dropped. One photo filed under both `073` and `074` is removed.
+- Images per animal: 4–63, median 17, imbalance ratio 15.8, 29 animals with fewer than 10 images.
+- **Split (animals / images): train 169 / 3,477, val 34 / 747, test 39 / 762.** All leakage checks pass, and the CLI reproduces the split.
+- 556 images (11 %, 152 animals) have no muzzle box. The median box covers 21 % of the frame. The smallest image side is 780 px.
+- Capture time (from filenames only; Roboflow strips EXIF) is known for 858 images: 7 Nov 09:01–09:08 and 17:30–18:49, and 9 Nov 07:26–08:48.
+- Breed, sex and age are not recorded anywhere. A register at `outputs/week1/field_metadata.csv` is merged in automatically if one is added.
 
 ## Environment and data layout
 - **Now runs locally on CPU** (Colab compute ran out). The machine has 4 physical / 8 logical cores, about 15 GB RAM, and no NVIDIA GPU.
@@ -88,7 +91,14 @@ Week 2 also requires VGG16_BN and ResNet50 baselines trained with SGD or Adam an
   - Set up with `uv sync`.
   - The Jupyter kernel is registered as **"Python 3.11 (mpala)"**. Or run `uv run jupyter lab`.
   - The Roboflow key goes in `.env` as `ROBOFLOW_API_KEY` (copy from `.env.example`; `.env` is git-ignored).
-- The notebooks were written for Colab and are being rewritten to run locally. The Colab-era notes below describe the original layout.
+- **Local layout:**
+  - Images live in `~/mpala_data/` (`roboflow_export/`, `by_animal/`, `labels_by_animal/`; hard-linked, about 5 GB). This is outside OneDrive because the onedrive client syncs the project folder.
+  - Versioned outputs go to `outputs/weekN/` (CSVs, figures, splits).
+  - Reusable code is in the installable package `src/mpala/`: `config` (paths, seed, `NUM_WORKERS`, `.env`), `ingest`, `split_by_animal` (CLI: `python -m mpala.split_by_animal`), `muzzle_dataset`.
+- **Notebooks are generated** by `scripts/build_weekN.py`. Edit the builder, then run `uv run python scripts/build_weekN.py` and
+  `uv run jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=mpala <nb>`. Week 1 runs in about 3.5 minutes on CPU.
+- Status: **Week 1 is ported and verified locally.** Weeks 2–3 are still the Colab versions and need porting (they used `%%writefile mpala_src/...` and Drive paths).
+- Notebook markdown must contain no placeholders; state only facts the data supports.
 - **Colab state when compute ran out:** only Week 1 finished (its outputs are on Drive at `MyDrive/MPALA/week1/`). Week 2 onward has never run, so YOLO training, cropping and all model training happen locally.
 - **Measured CPU speed (4 threads, batch 16):**
 

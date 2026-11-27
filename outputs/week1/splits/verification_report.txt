@@ -1,0 +1,14 @@
+PASS  every image assigned exactly once (4986 images)
+PASS  0 shared animal_ids between test and train
+PASS  0 identical images (md5) between test and train
+PASS  0 shared animal_ids between test and val
+PASS  0 identical images (md5) between test and val
+PASS  0 shared animal_ids between train and val
+PASS  0 identical images (md5) between train and val
+PASS  each of 242 animals lives in exactly one split
+
+       animals  images  image_share  animal_share
+split                                            
+train      169    3477        0.697         0.698
+val         34     747        0.150         0.140
+test        39     762        0.153         0.161

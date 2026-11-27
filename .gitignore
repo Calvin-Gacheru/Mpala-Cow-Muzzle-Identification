@@ -10,7 +10,7 @@ __pycache__/
 # Jupyter
 .ipynb_checkpoints/
 
-# Data and generated outputs (large; regenerate from Roboflow / notebooks)
+# Data lives in ~/mpala_data (outside OneDrive). outputs/ holds small CSVs and figures and IS versioned.
 mpala_data/
 MPALA/
 mpala_outputs/

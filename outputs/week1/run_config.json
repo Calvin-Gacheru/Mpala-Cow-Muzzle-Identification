@@ -1,0 +1,19 @@
+{
+  "data_root": "/home/ch4mp/mpala_data",
+  "roboflow_workspace": "mpala-cow-muzzle-dataset",
+  "roboflow_project": "muzzle-annotation-0fzpo",
+  "roboflow_version": 2,
+  "export_format": "yolov8",
+  "class_names": [
+    "muzzle"
+  ],
+  "seed": 42,
+  "fractions": [
+    0.7,
+    0.15,
+    0.15
+  ],
+  "min_images_per_animal": 4,
+  "n_images_kept": 4986,
+  "n_animals_kept": 242
+}
