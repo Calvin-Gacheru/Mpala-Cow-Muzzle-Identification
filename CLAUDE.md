@@ -17,8 +17,8 @@ fingerprint, which makes it a non-invasive alternative to ear tags and branding.
 | `(DSA4050_FS26)_Roboflow_Setup_and_Validation.ipynb` | Provided boilerplate that checks the Roboflow API key, workspace, project, tag search and inference client |
 | `Week1_Data_EDA_and_Split.ipynb` | Week 1: ingestion, manifest, quality filtering, EDA, animal-level split, PyTorch Dataset |
 | `Week2_Preprocessing_YOLO_Baselines.ipynb` | Week 2: YOLO ROI detection and cropping, CLAHE + unsharp, ResNet50 / VGG16_BN baselines |
-| `Week3_Imbalance_Augmentation_Triplet.ipynb` | Week 3: WCE, heavy augmentation, Triplet/FaceNet 128-d, ablation table |
-| *(Week 4 notebook)* | **Not written yet.** See "Week 4 — to do" below |
+| `Week3_Imbalance_Augmentation_Triplet.ipynb` | Week 3 (ported, built by `scripts/build_week3.py`, not yet run): WCE, heavy augmentation, Triplet/FaceNet 128-d, partial fine-tune, ablation table |
+| `Week4_Robustness_Latency_Demo.ipynb` | Week 4 (built by `scripts/build_week4.py`, not yet run): JPEG robustness, CPU/GPU latency, t-SNE, register/identify demo |
 
 ## Requirements from the brief
 
@@ -97,7 +97,11 @@ Week 2 also requires VGG16_BN and ResNet50 baselines trained with SGD or Adam an
   - Reusable code is in the installable package `src/mpala/`: `config` (paths, seed, `NUM_WORKERS`, `.env`), `ingest`, `split_by_animal` (CLI: `python -m mpala.split_by_animal`), `muzzle_dataset`.
 - **Notebooks are generated** by `scripts/build_weekN.py`. Edit the builder, then run `uv run python scripts/build_weekN.py` and
   `uv run jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=mpala <nb>`. Week 1 runs in about 3.5 minutes on CPU.
-- Status: **Week 1 is ported and verified locally.** Weeks 2–3 are still the Colab versions and need porting (they used `%%writefile mpala_src/...` and Drive paths).
+- Status: **Week 1 is ported and verified locally.** Week 2 is ported and was running on 2026-11-29. Weeks 3 and 4 are ported but not yet run.
+- **Local Week 3 design:** runs A–F (CE / WCE / CE+aug / WCE+aug / triplet+aug / triplet) are heads on Week 2's cached `resnet50_enhanced` features.
+  Augmentation is *offline*: `N_AUG_VIEWS=4` augmented copies of every fit image get frozen-backbone features (cached in `~/mpala_data/week3/features/`), and each epoch samples one copy per image.
+  Run G is the partial fine-tune: `MuzzleModel(resnet50, EmbeddingHead)`, `layer4` + head, 224 px, online heavy aug, triplet loss, 10 epochs, head warm-started from E, resumable from `last.pt`.
+  Week 3 asserts that the Week 4 loader reproduces its test rank-1.
 - Notebook markdown must contain no placeholders; state only facts the data supports.
 - **Colab state when compute ran out:** only Week 1 finished (its outputs are on Drive at `MyDrive/MPALA/week1/`). Week 2 onward has never run, so YOLO training, cropping and all model training happen locally.
 - **Measured CPU speed (4 threads, batch 16):**
@@ -137,7 +141,8 @@ Week 2 also requires VGG16_BN and ResNet50 baselines trained with SGD or Adam an
 | `muzzle_train.py` | 2 | `MuzzleNet(arch)`: backbone + head `Linear→BN→ReLU→Dropout(0.3)→Linear`, with `.embed()`. Also `fit` (3-epoch frozen warm-up, backbone LR 0.1×, AMP, checkpoint/resume), `evaluate`, `extract_embeddings`, `reid_metrics`, `make_optimizer`, `make_scheduler`. |
 | `muzzle_imbalance.py` | 3 | `class_weights(counts, scheme)` with schemes `inverse` (N/(C·n_c)), `inverse_sqrt`, `effective` (Cui et al. 2019) or `none`, normalised to mean 1. Also `counts_in_label_order`, `per_class_report`, `imbalance_metrics`. |
 | `muzzle_augment.py` | 3 | `SaltPepperNoise`, `BlackoutMask`, `build_train_transform`, `augmentation_steps` |
-| `muzzle_metric.py` | 3 | `FaceNetEmbedder` (ResNet50 → 512 → 128, L2-normalised), `batch_hard_triplet_loss`, `semi_hard_triplet_loss`, `PKSampler` (P=16 animals × K=4 images), `fit_triplet`, `full_evaluation` |
+| `muzzle_metric.py` | 3 | `batch_hard_triplet_loss`, `semi_hard_triplet_loss`, `PKSampler` (P=16 × K=4), `fit_feature_head` (CE/WCE/triplet on cached feature copies), `fit_partial_finetune`, `embed_loader`, `full_evaluation` (from embedding arrays) |
+| `muzzle_infer.py` | 3–4 | `EmbeddingHead`, `MuzzleModel`, `load_model` (checkpoint contract), JPEG, timing, `MuzzleIdentifier` |
 
 ## Week 3 ablation runs (all ResNet50, enhanced input, same epochs, best epoch chosen by val rank-1)
 | Run | Loss | Heavy aug |
@@ -151,7 +156,15 @@ Week 2 also requires VGG16_BN and ResNet50 baselines trained with SGD or Adam an
 The table columns are holdout accuracy, balanced accuracy, smallest-25 % accuracy, NCM accuracy (all models), and test rank-1, rank-5, mAP and one-shot,
 plus Δ in percentage points vs run A. `selected_models.json` records `best_overall` (used for latency) and `embedding_128d` (used for t-SNE and JPEG tests).
 
-## Week 4 — to do
+## Week 4 — written, waiting on Week 3
+`scripts/build_week4.py` + `src/mpala/muzzle_infer.py` (`MuzzleModel`, `EmbeddingHead`, `load_model`, `jpeg_roundtrip`, `cross_reid`,
+`enrolment_scores`, `eer_threshold`, `time_ms`, `MuzzleIdentifier`). **The Week 3 port must write `outputs/week3/selected_models.json` in this format:**
+`best_overall` and `embedding_128d` entries with `run`, `checkpoint` (absolute or relative to `DATA_ROOT`), `kind` (`head` = trained on cached
+frozen-backbone features, `full` = fine-tuned `MuzzleModel(backbone, head)` state dict), `arch`, `img_size`, `enhance`; top-level `label_map`,
+`preprocess`, `crop_size`. Checkpoint file: `{"model", "feat_dim", "cfg"}` plus `n_classes` (→ `FeatureHead`) or `embed_dim` (→ `EmbeddingHead`).
+Week 3's triplet head should therefore be `muzzle_infer.EmbeddingHead`, and the partial fine-tune a `muzzle_infer.MuzzleModel`.
+
+Original plan:
 Load the models named in `week3/selected_models.json` and the modules in `MPALA/src/`. Then:
 - **JPEG robustness (Student A):** re-encode the test crops, or the raw images before cropping, at quality 100 / 50 / 25 with Pillow.
   Report re-ID rank-1 / mAP, and holdout accuracy where it applies, at each tier.
