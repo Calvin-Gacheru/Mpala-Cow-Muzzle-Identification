@@ -1,0 +1,5 @@
+space,split,silhouette_cosine,rank1
+ImageNet resnet50_enhanced (2048-d),test,-0.06386005133390427,0.8530183727034121
+ImageNet resnet50_enhanced (2048-d),val,-0.03652358055114746,0.8380187416331994
+G_finetune_triplet_aug (128-d),test,0.07634662836790085,0.8490813648293963
+G_finetune_triplet_aug (128-d),val,0.11451783776283264,0.8487282463186078

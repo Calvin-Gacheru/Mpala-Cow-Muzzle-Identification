@@ -1,0 +1,9 @@
+,G_finetune_triplet_aug
+"test rank-1, original crops",0.8490813648293963
+"test rank-1, photo Q25",0.8372703412073491
+"test rank-1, crop Q25",0.7979002624671916
+CPU ms/image (batch 1),2811.5129515399167
+GPU ms/image (batch 1),
+end-to-end CPU ms/photo,1346.9879029249164
+"silhouette (learned, test)",0.07634662836790085
+open-set TAR / FAR (test),47.4% / 40.2%

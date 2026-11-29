@@ -279,11 +279,11 @@ def crop_tier(df, scope, q, runs):
         out, extra = run_models({n: MODELS[n] for n in names}, loader, DEVICE)
         for n in names:
             lg = out[n]["logits"]
-            np.savez(cache_file(n, scope, q), keys=df["file_key"].to_numpy(), emb=out[n]["emb"],
+            np.savez(cache_file(n, scope, q), keys=df["file_key"].to_numpy().astype(str), emb=out[n]["emb"],
                      logits=lg if lg is not None else np.zeros((0,)), bytes=extra["bytes"], psnr=extra["psnr"])
     res = {}
     for n in runs:
-        z = np.load(cache_file(n, scope, q))
+        z = np.load(cache_file(n, scope, q), allow_pickle=True)  # own cache; older files stored keys as object
         assert z["keys"].tolist() == df["file_key"].tolist(), f"stale cache {cache_file(n, scope, q).name}"
         res[n] = {k: z[k] for k in ("emb", "logits", "bytes", "psnr")}
     return res
@@ -342,7 +342,7 @@ def degrade(fp, q):
 def raw_tier(q, B=8):
     path = cache_file(EMB_RUN, "test", q, level="photo")
     if path.exists():
-        z = np.load(path)
+        z = np.load(path, allow_pickle=True)
         assert z["keys"].tolist() == test_df["file_key"].tolist()
         return {k: z[k] for k in z.files}
     recs = test_df.to_dict("records")
@@ -367,7 +367,7 @@ def raw_tier(q, B=8):
             if (i // B) % 20 == 0:
                 el = time.time() - t0
                 print(f"  {i + len(batch):4d}/{len(recs)} | {el:5.0f}s | ~{el / (i + len(batch)) * (len(recs) - i - len(batch)) / 60:.1f} min left")
-    out = {"keys": test_df["file_key"].to_numpy(), "emb": np.concatenate(emb), "bytes": np.array(nbytes),
+    out = {"keys": test_df["file_key"].to_numpy().astype(str), "emb": np.concatenate(emb), "bytes": np.array(nbytes),
            "found": np.array(found), "iou": np.array(ious)}
     np.savez(path, **out)
     return out

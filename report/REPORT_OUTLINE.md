@@ -212,10 +212,78 @@ There are no nostril landmarks to align to, so ±15° rotation augmentation cove
 - **6.6 Partial fine-tune (run G):** head warm-started from run E, `layer4` unfrozen, val rank-1 per epoch **[RESULT]**.
 
 ## 7. Results
-- **7.1 Ablation table (A–G):** holdout accuracy, balanced accuracy, smallest-25 % accuracy, NCM accuracy, and test rank-1/rank-5/mAP/one-shot, plus Δ in points vs run A **[RESULT: `week3/ablation_table.md`]**.
-  - Discuss separately: WCE effect (A→B, C→D), augmentation effect (A→C, B→D, F→E), triplet vs CE, and what fine-tuning adds (E→G).
-- **7.2 Per-class view:** do the smallest classes gain from WCE? **[RESULT]**
-- **7.3 Selected models:** `best_overall` and `embedding_128d` from `selected_models.json`, and why each was chosen (val rank-1).
+
+All seven runs use ResNet50 on enhanced (CLAHE + unsharp) crops. Runs A–F train a head on frozen 300 px features for the same number of epochs. Run G fine-tunes `layer4` plus the head at 224 px.
+Every run picks its best epoch by val rank-1, and test animals are scored once. Source: `outputs/week3/ablation_table.csv`.
+
+### 7.1 Ablation table
+Closed-set columns are measured on the holdout images of the 169 train animals; re-ID columns on the 39 unseen test animals. For triplet runs (E–G), which have no softmax layer, holdout accuracy is the nearest-class-mean (NCM) accuracy. Δ is in percentage points vs run A.
+
+| Run | Loss | Aug | Holdout acc | Balanced acc | Smallest-25 % acc | NCM acc | Val rank-1 | Test rank-1 | Test rank-5 | Test mAP | Test one-shot | Δ rank-1 | Δ mAP |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **A** | CE | ✗ | **86.7 %** | 88.0 % | 89.7 % | **84.4 %** | 87.8 % | **90.0 %** | **95.3 %** | **0.480** | **44.9 %** | — | — |
+| B | WCE | ✗ | 86.1 % | 87.6 % | 89.7 % | 81.2 % | 87.1 % | 89.5 % | 94.9 % | 0.473 | 44.5 % | −0.5 | −0.6 |
+| C | CE | ✓ | 85.1 % | 87.5 % | 93.1 % | 79.8 % | **88.0 %** | 88.1 % | 94.8 % | 0.456 | 41.9 % | −2.0 | −2.4 |
+| D | WCE | ✓ | 85.9 % | **88.1 %** | **94.3 %** | 80.5 % | 87.4 % | 87.4 % | 93.8 % | 0.460 | 42.8 % | −2.6 | −1.9 |
+| E | Triplet 128-d | ✓ | 69.3 % | 76.3 % | 89.7 % | 69.3 % | 84.7 % | 81.9 % | 91.9 % | 0.444 | 41.5 % | −8.1 | −3.6 |
+| F | Triplet 128-d | ✗ | 67.2 % | 73.6 % | 81.6 % | 67.2 % | 83.0 % | 84.4 % | 92.9 % | 0.428 | 39.2 % | −5.6 | −5.1 |
+| G | Triplet 128-d, fine-tune | ✓ | 76.9 % | 82.4 % | **94.3 %** | 76.9 % | 84.9 % | 84.9 % | 94.1 % | 0.466 | 43.6 % | −5.1 | −1.3 |
+
+Figures: `04_ablation_2x2.png`, `05_ablation_bars.png`, `06_recall_by_class_size.png`, `07_training_curves_all.png`.
+
+**How big is a real difference?** The holdout set has 693 images, so 1 point is about 7 images. The val and test sets have 747 and 762 images, so 1 point of rank-1 is about 7–8 queries.
+The smallest-25 % column covers only **87 holdout images**, so each image is 1.15 points, and the +3.4 to +4.6 point gains there are 3–4 images.
+These are single-seed runs, so differences below about 1–2 points should be read as ties.
+
+### 7.2 Effect of weighted cross-entropy (A→B, C→D)
+WCE uses inverse-frequency weights normalised to mean 1. They range from 0.25 (50 fit images) to 4.2 (3 fit images), with a median of 0.90 (`wce_weights.csv`, `01_wce_weights.png`).
+- **Without augmentation (A→B),** WCE changes nothing meaningful: −0.6 holdout, −0.4 balanced accuracy, 0.0 on the smallest classes, −0.5 test rank-1.
+- **With augmentation (C→D),** it gives +0.8 holdout, +0.6 balanced accuracy and +1.2 on the smallest classes (one image), but −0.7 test rank-1.
+- WCE lowers the NCM accuracy in both pairs (−3.2 and +0.7). Reweighting the softmax does not make the embedding space itself fairer.
+
+**Conclusion:** at an imbalance ratio of 15.8 with a median of 17 images per cow, imbalance is not what limits accuracy here, and WCE does not help.
+It is designed to fix a classifier's bias toward large classes. Re-identification of unseen cows does not use the classifier at all, so WCE cannot help it directly.
+
+### 7.3 Effect of heavy augmentation (A→C, B→D, F→E)
+- **Smallest classes improve:** +3.4 (A→C) and +4.6 (B→D) points. This is the only metric where augmentation consistently helps the classifier heads, though it rests on 3–4 images.
+- **Everything else drops slightly for the CE heads:** −1.6 holdout and −2.0 test rank-1 (A→C), −0.5 holdout and −2.1 test rank-1 (B→D). Val rank-1 is flat (+0.2, +0.3).
+- **For the triplet head (F→E)** augmentation helps closed-set (+2.1 NCM, +8.1 smallest-25 %) and val rank-1 (+1.7), but test rank-1 falls 2.5 points while mAP rises 0.016. The test effect is mixed.
+
+**Why augmentation does little here.** Runs C–E augment *offline*: 4 augmented copies of each image go through a **frozen** backbone.
+A frozen ImageNet network cannot learn to ignore rotation, blur or blackout, so the head sees features that are noisier, not more varied in a useful way. Augmentation can only teach invariance when the layers producing the features are trained, which is what run G does.
+The horizontal flip also turns each muzzle print into a mirror pattern that no real cow has (§6.4). The ablation cannot separate the flip's effect from the rest of the augmentation pipeline, because all augmentations were applied together.
+
+### 7.4 Triplet loss vs cross-entropy (A vs F, C vs E)
+On frozen features, the 128-d triplet heads lose to CE heads on every metric: test rank-1 −5.6 (A vs F) and −6.2 (C vs E), mAP −0.05 and −0.01.
+Triplet loss compresses 2,048-d features into 128-d using only pairwise comparisons. With 169 training identities and a frozen backbone, it has less signal to work with than a 169-way classifier, whose penultimate layer turns out to be a strong embedding as well.
+Note that the triplet runs' closed-set accuracy (67–69 %) is NCM accuracy, not softmax accuracy, so it is not directly comparable to the CE rows.
+
+### 7.5 What partial fine-tuning adds (E→G)
+Run G starts from run E's head and also trains ResNet50's `layer4`, at 224 px with online augmentation. Training took 3.8 hours (10 epochs of about 23 minutes each).
+- Compared with E: +7.6 holdout/NCM, +6.1 balanced accuracy, +4.6 smallest-25 %, **+3.0 test rank-1, +0.023 mAP, +2.1 one-shot.** G is the best triplet model on every test metric.
+- Its smallest-25 % accuracy (94.3 %) ties the best run D.
+- It still trails the plain CE head (A) by 5.1 points of test rank-1 and 0.014 mAP. It runs at 224 px against A's 300 px, so part of the gap is resolution.
+
+Training curve (`runs/G_finetune_triplet_aug_history.csv`): epoch 0 (E's head on the 224 px backbone, before any update) scores val rank-1 83.3 %.
+The first epoch drops to 76.8 % as unfreezing `layer4` disturbs the pretrained features, then val rank-1 climbs steadily to **84.9 % at epochs 9–10**, and val mAP rises from 0.466 to 0.499.
+The share of triplets still violating the margin falls from 97 % to 73 %. The best epoch is the last one and the curve has not flattened, so **G is under-trained**: more epochs, or the full 300 px, would likely help. This is the clearest cost of the CPU constraint (§6.1).
+
+### 7.6 Comparison with Week 2
+Run A matches Week 2's `resnet50_enhanced_sgd` head (test rank-1 90.0 % vs 89.6 %, mAP 0.480 vs 0.482), which confirms the two weeks are consistent.
+The best Week 2 model, the head on **raw** crops (`resnet50_raw_sgd`: test rank-1 90.4 %, mAP 0.520, one-shot 46.6 %), is still the best model on test mAP and one-shot accuracy across both weeks.
+Neither WCE, offline augmentation nor triplet loss beat a plain cross-entropy head on frozen features in this setting.
+
+### 7.7 Selected models
+`selected_models.json` records the two models carried into Week 4. Both were chosen on val animals only:
+- **`best_overall` = C_ce_aug.** It has the highest val rank-1 (88.0 %, vs A's 87.8 %). On test it scores 88.1 % rank-1, 2 points below A. Choosing by val and accepting a lower test score is the correct protocol; reporting A instead because it scored better on test would be tuning on test.
+- **`embedding_128d` = G_finetune_triplet_aug.** It is the best 128-d model on val (84.9 %) and is used for the t-SNE and JPEG experiments.
+
+### 7.8 Summary of findings
+1. A cross-entropy head on frozen ImageNet ResNet50 features is a strong baseline: about 90 % test rank-1 on cows never seen in training.
+2. WCE does not help at this level of imbalance.
+3. Offline augmentation through a frozen backbone helps only the smallest classes and slightly hurts re-ID.
+4. Triplet loss needs a trainable backbone. On frozen features it is the weakest option; with `layer4` fine-tuned it gains 3 points of rank-1 and is still improving when training stops.
+5. One-shot accuracy stays at 39–47 % for every model. Matching from a single enrolment photo is the open problem, and the demo enrols each cow from 3 photos for that reason.
 
 ## 8. Robustness and deployment: *A: 8.1, B: 8.2–8.3* (15 pts)
 - **8.1 JPEG compression:** Q100 / 50 / 25, plus a Q10 stress tier, at both crop level and full-photo level.
