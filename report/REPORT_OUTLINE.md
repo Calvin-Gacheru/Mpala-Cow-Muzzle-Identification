@@ -24,15 +24,41 @@ Target length: about 12–15 pages plus appendices. Every figure listed below al
 Cover the problem, the data (4,986 images, 242 animals), the pipeline (YOLO → crop → CLAHE + unsharp → ResNet50 → 128-d embedding), the headline test rank-1 and mAP **[RESULT]**, the JPEG and latency findings **[RESULT]**, and the main limitation (CPU-only compute).
 
 ## 1. Introduction
-- Motivation: ear tags and branding are invasive and can be lost, cloned or altered. The muzzle bead-and-ridge pattern is unique and permanent, like a fingerprint.
-- Task framing: this is **re-identification** (recognising animals never seen in training), not closed-set classification. That framing drives the rest of the report.
-- Contributions, as 4–5 bullets: leakage-free animal split, automated ROI extraction, the imbalance/augmentation/triplet ablation, the robustness study, and a register/identify demo.
+Livestock identification underpins disease tracing, breeding records, theft prevention and insurance. The usual methods all have drawbacks.
+Ear tags fall out, tear ears and can be swapped. Hot-iron and freeze branding are painful and can be altered. RFID implants need readers and can fail or be removed.
+None of these lets a farmer, vet or ranger confirm an animal's identity from a photograph.
 
-## 2. Related work (short, about 1 page)
-- Cattle muzzle biometrics (classical texture features such as SIFT/LBP, then CNN approaches)
-- Transfer learning from ImageNet backbones (VGG, ResNet, Wide ResNet)
-- Metric learning: FaceNet triplet loss, batch-hard mining (Hermans et al. 2017)
-- Class imbalance: weighted CE, effective number of samples (Cui et al. 2019)
+The bovine muzzle offers that possibility. Its skin carries a pattern of raised beads separated by ridges and grooves. The pattern is formed before birth, stays stable throughout the animal's life, and differs between individuals, much like a human fingerprint.
+A close-up smartphone photo is enough to capture it, which makes muzzle-print recognition a cheap, non-invasive biometric.
+
+This project builds and evaluates such a system on 4,986 field photos of 242 cattle. We frame the task as **re-identification**: the deployed system must recognise cows it has never seen in training, after they are enrolled from a few photos.
+That differs from closed-set classification, where every test animal also appears in the training data. Re-identification is what a real herd needs, because new animals are born and bought every season.
+It is also why this report evaluates mainly on animals held completely out of training (§4).
+
+Our contributions are:
+1. **A leakage-free dataset protocol.** A 70/15/15 split by `animal_id`, verified to have zero overlap in IDs or image content, reproducible from a script with a fixed seed.
+2. **Automated muzzle extraction.** A YOLO detector trained and evaluated on separate animals, followed by CLAHE contrast enhancement and unsharp-mask sharpening of the crop.
+3. **A controlled ablation** of weighted cross-entropy, heavy augmentation and triplet (FaceNet) loss on ImageNet-pretrained backbones, plus one partial fine-tune, all evaluated by re-identification on unseen animals.
+4. **A deployment study.** Robustness to JPEG compression, CPU inference latency, t-SNE of the 128-d embeddings, and an open-set threshold for rejecting unknown cows.
+5. **A working demo** that registers a new cow from three photos and identifies new query images.
+
+## 2. Related work
+**Muzzle-print biometrics.** The muzzle print has been accepted as an identifier for cattle since the early twentieth century, when ink impressions on paper were used to settle ownership and insurance claims.
+Computer-vision work first used hand-crafted local features such as SIFT, SURF and LBP texture descriptors on the bead-and-ridge pattern, matched by keypoint correspondences or classical classifiers.
+More recent work replaces these with convolutional networks trained on muzzle images, which report higher accuracy on larger herds [cite 2–3 muzzle papers from the course reading list; **verify each reference before submission**].
+Many published results split data by image rather than by animal, so the same cows appear in training and testing. This inflates the accuracy, and it is the leak our protocol in §4 is designed to prevent.
+
+**Transfer learning.** Networks pretrained on ImageNet, such as VGG (Simonyan & Zisserman, 2015) and ResNet (He et al., 2016), provide generic texture and edge features that transfer well to small specialised datasets.
+The usual recipe freezes the pretrained backbone, trains a new head, and then optionally fine-tunes deeper layers at a lower learning rate. Our compute budget dictates this staged approach (§6.1).
+
+**Metric learning for re-identification.** FaceNet (Schroff et al., 2015) trains an embedding in which images of the same identity lie close together and others far apart, using a triplet loss with a margin.
+Hermans et al. (2017) showed that *batch-hard* mining with P×K batches (P identities, K images each) makes triplet training effective for person re-identification.
+Because recognition then works by nearest-neighbour search in the embedding space, new identities can be enrolled without retraining. That property is exactly what livestock identification needs.
+
+**Class imbalance.** Weighted cross-entropy scales each class's loss by a weight that falls as the class grows, typically the inverse of its frequency.
+Cui et al. (2019) proposed weighting by the *effective number of samples*, which tempers the extreme weights inverse frequency gives very small classes. Our herd has between 4 and 63 photos per animal, so both schemes are compared (§6.3).
+
+**Image enhancement.** Contrast-limited adaptive histogram equalisation (CLAHE; Zuiderveld, 1994) boosts local contrast without amplifying noise in flat regions. Combined with unsharp masking, it is a standard way to bring out ridge detail in fingerprint images and, by analogy, muzzle prints.
 
 ## 3. Data and field protocol: *Student A* (10 pts field capture)
 - **3.1 Capture protocol:** devices, distance, lighting, sessions (7 Nov morning and evening, 9 Nov morning) and location. **TODO (Lesala):** devices and farm details are still placeholders in Week 1 §1.
@@ -43,14 +69,48 @@ Cover the problem, the data (4,986 images, 242 animals), the pipeline (YOLO → 
 - **3.5 Limitations:** no breed, sex or age metadata; Roboflow strips EXIF.
 
 ## 4. Split hygiene and evaluation protocol: *Student B* (15 pts)
-- **4.1 Animal-level split, 70/15/15:** train 169 animals / 3,477 images, val 34 / 747, test 39 / 762. Give the greedy assignment algorithm.
-  - **Deviation:** the brief says 70/30, and the preprocessing guide says 70/15/15. Justify the separate val set: model and epoch selection never touches the test animals.
-- **4.2 Verification:** zero overlap in ID, MD5 or filename; nothing dropped; reproducible from the CLI with seed 42; MD5 checks between weeks. Quote `splits/verification_report.txt`.
-- **4.3 Why Roboflow's split was discarded:** it is random by image, so the same animals appear in train and test.
-- **4.4 Two evaluation tracks**
-  - *Closed-set:* an 80/20 image split inside the train animals (`cls_split.csv`), reporting holdout accuracy, balanced accuracy and loss curves.
-  - *Re-ID:* nearest neighbour on L2-normalised embeddings for val and test animals, reporting rank-1, rank-5, mAP and one-shot accuracy. Val chooses, and test is reported once.
-  - Diagram: data → split → which metric each split feeds.
+
+### 4.1 Animal-level split
+All 4,986 images are partitioned by `animal_id`, so every photo of a given cow lands in the same split.
+The splitter shuffles the animals with a fixed seed and then greedily assigns each to whichever split is furthest below its target share of images. The targets are 70 / 15 / 15 %. The seed is 42.
+
+| Split | Animals | Images | Image share | Animal share |
+|---|---|---|---|---|
+| Train | 169 | 3,477 | 69.7 % | 69.8 % |
+| Val | 34 | 747 | 15.0 % | 14.0 % |
+| Test | 39 | 762 | 15.3 % | 16.1 % |
+
+**Deviation from the brief.** The brief asks for a 70/30 train/test split, but we use the lecturer's preprocessing guide's 70/15/15. The extra validation animals are used for every choice: epochs, hyperparameters, preprocessing settings and model selection.
+As a result the test animals are scored exactly once, by the final models, and the reported test numbers are not biased by tuning.
+
+### 4.2 Verification
+`split_by_animal.verify_split()` checks the split and writes `outputs/week1/splits/verification_report.txt`. Every check passes:
+- Every image is assigned exactly once (4,986 images), and nothing was dropped.
+- No `animal_id` is shared between any pair of splits.
+- No identical image appears in two splits. This is checked by MD5 hash, which catches duplicates that were uploaded under different names.
+- Each of the 242 animals lives in exactly one split.
+
+The split is reproducible: running `python -m mpala.split_by_animal` regenerates the same assignment. Each later week checks the images' MD5 hashes against the Week 1 manifest, so every experiment uses byte-identical data.
+DataLoaders are seeded, with a seeded generator and `seed_worker`, so shuffling and augmentation are repeatable.
+
+### 4.3 Why Roboflow's split was discarded
+The Roboflow export comes with its own train/valid/test split, made randomly by image. Under that split most cows have photos in both train and test.
+A model can then score well by recognising near-duplicate photos of animals it has already seen, which says nothing about new animals. We pooled the export and re-split it by animal.
+
+### 4.4 Two evaluation tracks
+Splitting by animal means a softmax classifier cannot be scored on val or test cows: their classes do not exist in its output layer. We therefore measure two things separately.
+
+- **Closed-set classification (train animals only).** Each train animal's images are split 80/20 at image level into *fit* and *holdout* (`week2/cls_split.csv`). Classifiers train on fit, and we report holdout accuracy, top-5, balanced accuracy, and accuracy on the smallest 25 % of classes. This track produces the loss and accuracy curves the brief asks for.
+- **Re-identification (val and test animals, the deployment task).** Every model is used as an embedding extractor, and the outputs are L2-normalised. Each query image of a held-out animal is matched by nearest neighbour against the other images (the gallery). We report:
+  - rank-1 and rank-5: the correct cow is the top match, or in the top 5.
+  - mAP: how highly *all* of the cow's other images rank.
+  - one-shot accuracy: the gallery holds a single image per cow, which mimics enrolling from one photo.
+
+Val animals choose the epoch and the model, and test animals are reported once.
+
+![Figure 4.1: Split and evaluation protocol](figures/split_protocol.png)
+
+*Figure 4.1. The data is split by animal into train, val and test. Train animals are further split by image into fit and holdout for closed-set classification. Val and test animals are never seen in training and are evaluated by nearest-neighbour re-identification: val chooses the model, and test is reported once.* (Generated by `scripts/draw_split_diagram.py`.)
 
 ## 5. Preprocessing and ROI detection: *A: 5.2, B: 5.1* (20 pts)
 
@@ -94,8 +154,29 @@ YOLO sees raw pixels, and enhancement is applied only to the 300×300 muzzle cro
 There are no nostril landmarks to align to, so ±15° rotation augmentation covers tilt instead.
 
 ## 6. Models and training: *B, with A on WCE* (25 pts)
-- **6.1 Compute constraint:** no GPU. Give the measured CPU speeds (ResNet50 at 300 px takes about 58 min/epoch) and the hybrid strategy that follows from them: frozen-feature heads plus one partial fine-tune.
-  - **Deviations:** 224 px for the fine-tune, `layer4` + head only, 10 epochs. These must be stated explicitly.
+- **6.1 Compute constraint**
+
+  The project started on Google Colab with a T4 GPU. Colab compute ran out after Week 1, so all training from Week 2 onward ran on a laptop CPU: 4 physical / 8 logical cores, about 15 GB RAM, and no CUDA GPU.
+  We measured training and inference speed before planning the experiments (4 threads, batch 16):
+
+  | Model | Training | Inference |
+  |---|---|---|
+  | ResNet50 at 300 px | 1,340 ms/img (about 58 min/epoch) | 300 ms/img |
+  | ResNet50 at 224 px | 536 ms/img (about 23 min/epoch) | 152 ms/img |
+  | ResNet18 at 224 px | 185 ms/img (about 8 min/epoch) | 60 ms/img |
+
+  At these speeds, fully fine-tuning ResNet50 at 300 px for the 30–50 epochs the brief suggests would take 30–48 hours *per run*, and the ablation needs about ten runs. We therefore used a **hybrid strategy**:
+  1. **Frozen-feature heads.** Each backbone (ResNet50, VGG16_BN) runs once over every crop, for each preprocessing variant (raw and enhanced), and the features are cached. Every baseline and ablation head then trains on the cached features in 1–2 minutes. Heavy augmentation is applied *offline*: 4 augmented copies of every fit image are passed through the frozen backbone, and each epoch samples one copy per image.
+  2. **One partial fine-tune.** ResNet50 with only `layer4` and the head trainable, at 224 px, with online heavy augmentation and triplet loss, for 10 epochs. The head is warm-started from the best triplet head. This run covers the brief's requirement to fine-tune with augmentation.
+
+  **Deviations caused by the CPU, to state plainly:**
+  - The fine-tune runs at 224 px instead of 300 px.
+  - Only `layer4` is fine-tuned, not the whole network.
+  - It runs for 10 epochs instead of 30–50.
+  - Offline augmentation provides only 4 fixed views per image, not a fresh view every epoch.
+
+  Wide ResNet50 was not trained. All design choices were made on val animals, so these limits lower the absolute accuracy but do not bias the comparisons between runs.
+
 - **6.2 Week 2 baselines**
 
   *Setup.* Following the hybrid strategy (§6.1), each baseline trains the head `Linear→BN→ReLU→Dropout(0.3)→Linear` on **cached frozen ImageNet features** of the 300×300 crops.
