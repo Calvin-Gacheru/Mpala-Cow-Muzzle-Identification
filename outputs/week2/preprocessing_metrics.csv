@@ -1,0 +1,7 @@
+,sharpness,sharpness,rms_contrast,rms_contrast
+,median,mean,median,mean
+variant,,,,
+raw crop,917.219,1132.047,0.221,0.222
+CLAHE,2670.925,3655.001,0.232,0.233
+unsharp mask,3434.978,4191.917,0.236,0.235
+CLAHE + unsharp,9592.504,12674.699,0.271,0.264

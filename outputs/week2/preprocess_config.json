@@ -1,0 +1,7 @@
+{
+  "clip_limit": 2.0,
+  "tile_grid": 8,
+  "sigma": 1.5,
+  "amount": 1.0,
+  "threshold": 2
+}
