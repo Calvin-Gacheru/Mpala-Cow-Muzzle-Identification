@@ -2,8 +2,8 @@
 
 Term project for **DSA4050A Deep Learning for Computer Vision** (USIU-Africa, lecturer Dr. Edward Ombui).
 Pair project (Student A / Student B), four weeks, **due Week 13**.
-Team: **Student A = Lesala** (CLAHE/sharpening, WCE, JPEG robustness, field protocol/metadata).
-**Student B = Calvin Gacheru** (loader/split, YOLO ROI + ResNet50 baseline, augmentation + Triplet/FaceNet, latency + t-SNE).
+Team: **Lesala** and **Calvin Gacheru**. The brief splits the work into Student A / Student B roles, but both worked together on this one machine,
+so the notebooks carry **no A/B labels or per-section owners** (decided 2026-11-30). The brief's role table below is kept only as a reference.
 Repo: https://github.com/Calvin-Gacheru/Mpala-Cow-Muzzle-Identification (**public**, branch `main`). The course PDFs are git-ignored.
 
 Goal: identify individual cattle from close-up photos of the muzzle. Its bead-and-ridge pattern is unique and permanent, like a
@@ -97,7 +97,7 @@ Week 2 also requires VGG16_BN and ResNet50 baselines trained with SGD or Adam an
   - Reusable code is in the installable package `src/mpala/`: `config` (paths, seed, `NUM_WORKERS`, `.env`), `ingest`, `split_by_animal` (CLI: `python -m mpala.split_by_animal`), `muzzle_dataset`.
 - **Notebooks are generated** by `scripts/build_weekN.py`. Edit the builder, then run `uv run python scripts/build_weekN.py` and
   `uv run jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=mpala <nb>`. Week 1 runs in about 3.5 minutes on CPU.
-- Status: **Week 1 is ported and verified locally.** Week 2 is ported and was running on 2026-11-29. Weeks 3 and 4 are ported but not yet run.
+- Status: **All four weeks have run locally (finished 2026-11-30).** Findings for Weeks 2–4 are in `scripts/weekN_findings.md` and inside each notebook. The Streamlit app is `app/streamlit_app.py`.
 - **Local Week 3 design:** runs A–F (CE / WCE / CE+aug / WCE+aug / triplet+aug / triplet) are heads on Week 2's cached `resnet50_enhanced` features.
   Augmentation is *offline*: `N_AUG_VIEWS=4` augmented copies of every fit image get frozen-backbone features (cached in `~/mpala_data/week3/features/`), and each epoch samples one copy per image.
   Run G is the partial fine-tune: `MuzzleModel(resnet50, EmbeddingHead)`, `layer4` + head, 224 px, online heavy aug, triplet loss, 10 epochs, head warm-started from E, resumable from `last.pt`.
@@ -183,6 +183,8 @@ Load the models named in `week3/selected_models.json` and the modules in `MPALA/
 
 ## Conventions for working on this project
 - Notebooks stand alone: each one reads only the previous weeks' outputs from Drive, and asserts with a clear message if they are missing.
-- Mark each notebook section with its owner (*Student A* / *Student B*) and end each notebook with a deliverable checklist and a hand-off note.
+- Do not label notebook sections with an owner or Student A/B. End each notebook with its findings (`scripts/weekN_findings.md`), a deliverable checklist and a hand-off note.
+- Photos were taken at **Mpala Research Centre, Laikipia County, Kenya**, with smartphones and a telephoto camera, cattle restrained in a crush / head-gate.
+- Week 4 latency numbers were measured under CPU contention and are not reliable; the user chose not to re-run them (2026-11-30).
 - New reusable code goes in a `mpala_src/*.py` module through `%%writefile`, and is then copied to `MPALA/src/`.
 - Choose models and epochs on **val animals only**. Never tune on test animals.

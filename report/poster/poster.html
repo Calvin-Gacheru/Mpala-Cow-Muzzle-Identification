@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MPALA Poster</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  @page { size: 841mm 594mm; margin: 0; }
+  :root { --g: #1f5f4a; --g2: #2c7a61; --o: #b5833a; --ink: #1c2430; --mut: #5b6676; --bg: #fbfaf7; --rule: #d9dee5; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { width: 841mm; height: 594mm; background: var(--bg); color: var(--ink); font-family: Inter, sans-serif; font-size: 16.5pt; line-height: 1.4; overflow: hidden; }
+
+  header { height: 92mm; background: linear-gradient(115deg, #17493a 0%, #1f5f4a 45%, #2c7a61 75%, #b5833a 130%); color: #fff; padding: 13mm 22mm 0; display: flex; justify-content: space-between; }
+  .kicker { font-weight: 700; letter-spacing: .16em; text-transform: uppercase; font-size: 15pt; color: #f1d6a8; }
+  h1 { font-family: "Source Serif 4", serif; font-size: 76pt; line-height: 1; margin: 4mm 0 3mm; font-weight: 700; }
+  .sub { font-family: "Source Serif 4", serif; font-style: italic; font-size: 27pt; opacity: .95; margin: 0; }
+  .who { text-align: right; font-size: 17pt; line-height: 1.6; padding-top: 6mm; }
+  .who b { font-size: 24pt; }
+
+  .stats { display: flex; gap: 8mm; margin: -15mm 22mm 0; position: relative; }
+  .stat { flex: 1; background: #fff; border-radius: 5mm; padding: 6mm 7mm; box-shadow: 0 2mm 6mm rgba(0,0,0,.12); border-top: 2.5mm solid var(--g); }
+  .stat:nth-child(even) { border-top-color: var(--o); }
+  .stat .v { font-family: "Source Serif 4", serif; font-weight: 700; font-size: 44pt; color: var(--g); line-height: 1; }
+  .stat .l { color: var(--mut); font-size: 13.5pt; margin-top: 2mm; font-weight: 500; }
+
+  main { display: grid; grid-template-columns: 1fr 1.18fr 1.18fr 1fr; gap: 10mm; padding: 10mm 22mm 0; height: 430mm; }
+  .col { display: flex; flex-direction: column; gap: 8mm; min-height: 0; }
+  section { background: #fff; border-radius: 4mm; padding: 6mm 7mm; border: 1px solid var(--rule); }
+  section.fill { flex: 1; }
+  h2 { margin: 0 0 3mm; font-size: 21pt; color: var(--g); display: flex; align-items: center; gap: 3mm; }
+  h2 .n { background: var(--g); color: #fff; border-radius: 50%; width: 11mm; height: 11mm; display: inline-flex; align-items: center; justify-content: center; font-size: 15pt; }
+  p { margin: 0 0 2.5mm; }
+  ul { margin: 0; padding-left: 6mm; } li { margin-bottom: 1.6mm; }
+  b, strong { color: #13241d; }
+  img { width: 100%; display: block; border-radius: 2mm; }
+  .cap { font-size: 12.5pt; color: var(--mut); margin-top: 1.5mm; }
+  .hl { background: rgba(31,95,74,.08); border-left: 2mm solid var(--g); padding: 3mm 4mm; border-radius: 1.5mm; margin-top: 3mm; }
+  .warn { background: rgba(181,131,58,.12); border-left-color: var(--o); }
+
+  .flow { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2mm; margin: 2mm 0 3mm; }
+  .flow div { background: var(--g); color: #fff; border-radius: 2mm; text-align: center; padding: 3mm 1mm; font-weight: 600; font-size: 12.5pt; position: relative; }
+  .flow div:nth-child(even) { background: var(--g2); }
+  .flow span { display: block; font-size: 20pt; font-weight: 800; opacity: .85; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5pt; }
+  th { background: var(--g); color: #fff; text-align: left; padding: 1.6mm 2mm; font-weight: 600; }
+  td { padding: 1.4mm 2mm; border-bottom: 1px solid var(--rule); }
+  tr:nth-child(even) td { background: #f5f7f9; }
+  td.best { font-weight: 700; color: var(--g); }
+  .crops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2mm; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+
+  footer { position: absolute; bottom: 0; left: 0; right: 0; height: 26mm; background: #13241d; color: #dfe7e2; display: flex; align-items: center; justify-content: space-between; padding: 0 22mm; font-size: 13pt; }
+  footer b { color: #f1d6a8; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="kicker">DSA4050A Deep Learning for Computer Vision · USIU-Africa</div>
+    <h1>MPALA: Muzzle Pattern Analysis &amp; Livestock Authentication</h1>
+    <p class="sub">Identifying individual cattle from a phone photo of the muzzle, using deep metric learning</p>
+  </div>
+  <div class="who"><b>Lesala · Calvin Gacheru</b><br>Lecturer: Dr. Edward Ombui<br>Mpala Research Centre, Laikipia, Kenya</div>
+</header>
+
+<div class="stats">
+  <div class="stat"><div class="v">4,986</div><div class="l">field photos of 242 cattle</div></div>
+  <div class="stat"><div class="v">0</div><div class="l">cows shared between train / val / test (verified)</div></div>
+  <div class="stat"><div class="v">0.856</div><div class="l">YOLO muzzle detection, mAP@0.5 on unseen cows</div></div>
+  <div class="stat"><div class="v">90.4 %</div><div class="l">rank-1 re-identification of cows never seen in training</div></div>
+  <div class="stat"><div class="v">−1.2 pt</div><div class="l">rank-1 cost of whole-photo JPEG compression to Q25</div></div>
+</div>
+
+<main>
+  <!-- column 1 -->
+  <div class="col">
+    <section>
+      <h2><span class="n">1</span>Problem</h2>
+      <p>Ear tags fall out, brands hurt and can be altered, and RFID needs a reader. A cow's <b>muzzle</b> carries a bead-and-ridge pattern that is <b>unique and permanent</b>, like a fingerprint.</p>
+      <p><b>Goal:</b> recognise a cow from a close-up phone photo, including cows the system <b>never saw in training</b> (re-identification).</p>
+      <div class="crops">
+        <img src="img/c0.jpg"><img src="img/c1.jpg"><img src="img/c2.jpg">
+      </div>
+      <div class="cap">Muzzle crops of three different cows.</div>
+    </section>
+    <section>
+      <h2><span class="n">2</span>Data</h2>
+      <ul>
+        <li>4 sessions, 7 &amp; 9 Nov 2026; cattle in a crush; phones + telephoto camera</li>
+        <li><b>4–63 photos per cow</b> (median 17), imbalance ratio 15.8</li>
+        <li>Muzzle fills only <b>21 %</b> of the frame on average</li>
+        <li>Recovered <b>313 HEIC photos</b> lost by an earlier run; fixed tag typo <code>0656</code>→<code>066</code></li>
+      </ul>
+    </section>
+    <section class="fill">
+      <h2><span class="n">3</span>Leakage-free split</h2>
+      <img src="../figures/split_protocol.png">
+      <div class="hl">Split <b>by animal</b> 70/15/15 (169 / 34 / 39 cows), checked by ID, MD5 hash and filename. Roboflow's random split would have put <b>93 % of cows</b> in more than one split.</div>
+    </section>
+  </div>
+
+  <!-- column 2 -->
+  <div class="col">
+    <section>
+      <h2><span class="n">4</span>Pipeline</h2>
+      <div class="flow">
+        <div><span>1</span>Photo</div><div><span>2</span>YOLO detect</div><div><span>3</span>Crop 300²</div>
+        <div><span>4</span>CLAHE + unsharp</div><div><span>5</span>ResNet50 embed</div><div><span>6</span>Nearest cow</div>
+      </div>
+      <p>New cows are <b>registered from a few photos</b> and found by nearest-neighbour search, with no retraining.</p>
+    </section>
+    <section>
+      <h2><span class="n">5</span>Detection &amp; enhancement</h2>
+      <img src="../../outputs/week2/figures/02_preprocessing_before_after.png" style="height:99mm;object-fit:cover;object-position:top">
+      <div class="cap">Raw → CLAHE → unsharp mask → both. Median sharpness ×10.5, contrast +23 %.</div>
+      <div class="two" style="margin-top:3mm">
+        <div class="hl">YOLOv5-n on unseen cows: <b>mAP@0.5 0.856</b>, P 0.84 / R 0.85. 92 % of crops automatic; found the muzzle in 261 of 556 unlabelled photos.</div>
+        <div class="hl warn"><b>Finding:</b> enhancement looks clearer to us but <b>lowers</b> accuracy with frozen ImageNet features (−3.8 mAP points).</div>
+      </div>
+    </section>
+    <section class="fill">
+      <h2><span class="n">6</span>Training on a CPU</h2>
+      <p>No GPU: ResNet50 took <b>58 min per epoch</b> at 300 px. We cached frozen-backbone features to train every ablation head in ~2 min, and spent the compute on <b>one partial fine-tune</b> (<code>layer4</code> + 128-d triplet head, 224 px, 3.8 h).</p>
+      <table>
+        <tr><th>Baseline (frozen features)</th><th>Holdout acc</th><th>Test rank-1</th><th>Test mAP</th></tr>
+        <tr><td>VGG16_BN, enhanced</td><td>85.3 %</td><td>87.9 %</td><td>0.470</td></tr>
+        <tr><td>ResNet50, enhanced</td><td>86.1 %</td><td>89.6 %</td><td>0.482</td></tr>
+        <tr><td><b>ResNet50, raw</b></td><td class="best">88.6 %</td><td class="best">90.4 %</td><td class="best">0.520</td></tr>
+      </table>
+    </section>
+  </div>
+
+  <!-- column 3 -->
+  <div class="col">
+    <section>
+      <h2><span class="n">7</span>Ablation: what helps?</h2>
+      <table>
+        <tr><th>Run</th><th>Loss</th><th>Aug</th><th>Holdout</th><th>Smallest 25 %</th><th>Test rank-1</th><th>mAP</th></tr>
+        <tr><td>A</td><td>CE</td><td>–</td><td class="best">86.7 %</td><td>89.7 %</td><td class="best">90.0 %</td><td class="best">0.480</td></tr>
+        <tr><td>B</td><td>WCE</td><td>–</td><td>86.1 %</td><td>89.7 %</td><td>89.5 %</td><td>0.473</td></tr>
+        <tr><td>C</td><td>CE</td><td>✓</td><td>85.1 %</td><td>93.1 %</td><td>88.1 %</td><td>0.456</td></tr>
+        <tr><td>D</td><td>WCE</td><td>✓</td><td>85.9 %</td><td class="best">94.3 %</td><td>87.4 %</td><td>0.460</td></tr>
+        <tr><td>E</td><td>Triplet</td><td>✓</td><td>69.3 %*</td><td>89.7 %</td><td>81.9 %</td><td>0.444</td></tr>
+        <tr><td>F</td><td>Triplet</td><td>–</td><td>67.2 %*</td><td>81.6 %</td><td>84.4 %</td><td>0.428</td></tr>
+        <tr><td><b>G</b></td><td>Triplet, fine-tuned</td><td>✓</td><td>76.9 %*</td><td class="best">94.3 %</td><td>84.9 %</td><td>0.466</td></tr>
+      </table>
+      <div class="cap">*nearest-class-mean accuracy. 1 point ≈ 7 images; single seed.</div>
+      <ul style="margin-top:3mm">
+        <li><b>WCE:</b> no effect (±1 pt); imbalance is mild</li>
+        <li><b>Augmentation:</b> helps the rarest cows (+3 to +5 pts) but a frozen backbone can't learn invariance</li>
+        <li><b>Fine-tuning the backbone</b> is what matters: G beats E by <b>+3.0 rank-1</b> and was still improving</li>
+      </ul>
+    </section>
+    <section class="fill">
+      <h2><span class="n">8</span>Robustness</h2>
+      <img src="../../outputs/week4/figures/01_jpeg_reid_vs_quality.png" style="max-height:72mm;object-fit:contain">
+      <div class="hl"><b>Compress the photo, not the crop.</b> Whole-photo Q25 (7× smaller): −1.2 rank-1 points. Crop Q25: −5.1 points, and the classifier falls from 85 % to 52 %.</div>
+      <img src="../../outputs/week4/figures/06_tsne_test_imagenet_vs_learned.png" style="margin-top:3mm">
+      <div class="cap">t-SNE of 39 unseen cows. ImageNet features: silhouette −0.06 (no clusters). Our 128-d embedding: +0.08 (weak but real clusters).</div>
+    </section>
+  </div>
+
+  <!-- column 4 -->
+  <div class="col">
+    <section>
+      <h2><span class="n">9</span>Where it fails</h2>
+      <p>Matching scores of the right cow and of look-alikes overlap (0.85–0.95), so <b>rejecting unregistered cows</b> is unreliable:</p>
+      <table>
+        <tr><th>Task</th><th>Result</th></tr>
+        <tr><td>One enrolment photo per cow</td><td>≈ 45 %</td></tr>
+        <tr><td>3-photo templates, top-1</td><td>57.5 %</td></tr>
+        <tr><td>Unknown-cow equal-error rate</td><td>43 %</td></tr>
+      </table>
+      <div class="hl warn">Ready as an <b>assistant</b> that proposes identities for a person to confirm, not yet as an unattended gate.</div>
+    </section>
+    <section>
+      <h2><span class="n">10</span>Next steps</h2>
+      <ul>
+        <li>Full fine-tuning on a GPU at 300 px</li>
+        <li>ArcFace / CosFace losses for tighter clusters</li>
+        <li>Photograph cows weeks apart</li>
+        <li>Drop horizontal flip (a mirrored print is a different cow)</li>
+        <li>On-device model for offline field use</li>
+      </ul>
+    </section>
+    <section class="fill">
+      <h2><span class="n">11</span>Team</h2>
+      <table>
+        <tr><th>Lesala</th><th>Calvin Gacheru</th></tr>
+        <tr><td>Field protocol, metadata, curation</td><td>Dataset loader, animal-level split</td></tr>
+        <tr><td>CLAHE + unsharp module</td><td>YOLO detector, baselines</td></tr>
+        <tr><td>Weighted cross-entropy</td><td>Augmentation, triplet loss, fine-tune</td></tr>
+        <tr><td>JPEG robustness</td><td>Latency, t-SNE, open-set</td></tr>
+      </table>
+      <p style="margin-top:3mm">Shared: EDA, ablation design, report, Streamlit app. All experiments ran on one shared machine.</p>
+      <div class="hl"><b>Live demo:</b> register a cow from a few photos, then identify it, in our Streamlit app.</div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div><b>Code, data pipeline &amp; report:</b> github.com/Calvin-Gacheru/Mpala-Cow-Muzzle-Identification</div>
+  <div>All results on cows held out of training · seed 42 · CPU-only (4 cores)</div>
+</footer>
+</body>
+</html>

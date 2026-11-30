@@ -13,16 +13,16 @@ code = lambda s: cells.append(nbf.v4.new_code_cell(s.strip()))
 md(r"""
 # MPALA — Week 2: Preprocessing, YOLO ROI Detection & Model Development
 **DSA4050A Deep Learning for Computer Vision — Term Project**
-**Team:** Lesala (Student A) · Calvin Gacheru (Student B)
+**Team:** Lesala · Calvin Gacheru
 
-| Deliverable | Section | Owner |
-|---|---|---|
-| YOLO muzzle ROI detection, cropping and resizing to 300 × 300 | §3 | Calvin (B) |
-| Cropped YOLO ROI output samples | §3.5 | Calvin (B) |
-| Modular PyTorch preprocessing module (CLAHE + unsharp mask) | §4 | Lesala (A) |
-| Transfer learning on VGG16_BN and ResNet50 with custom FC heads, SGD/Adam with LR decay | §5 | Calvin (B) |
-| Preprocessing ablation (enhanced vs raw crops) | §5 | Lesala (A) |
-| Baseline training loss/accuracy curves over 50 epochs | §5.4 | Both |
+| Deliverable | Section |
+|---|---|
+| YOLO muzzle ROI detection, cropping and resizing to 300 × 300 | §3 |
+| Cropped YOLO ROI output samples | §3.5 |
+| Modular PyTorch preprocessing module (CLAHE + unsharp mask) | §4 |
+| Transfer learning on VGG16_BN and ResNet50 with custom FC heads, SGD/Adam with LR decay | §5 |
+| Preprocessing ablation (enhanced vs raw crops) | §5 |
+| Baseline training loss/accuracy curves over 50 epochs | §5.4 |
 
 **Running locally.** `uv sync`, then run this notebook with the "Python 3.11 (mpala)" kernel. Week 1 must have run first. Week 2 reads its split from `outputs/week1/splits/` and its images from `~/mpala_data/`.
 
@@ -94,7 +94,7 @@ HEAD_RUNS     = WORK_DIR / "runs"
 for d in (WORK_DIR, FEAT_DIR, HEAD_RUNS, OUTPUT_DIR / "yolo"):
     d.mkdir(parents=True, exist_ok=True)
 
-# ── YOLO ROI detection (Calvin) ────────────────────────────────────────────
+# ── YOLO ROI detection ──────────────────────────────────────────────────────
 YOLO_MODEL       = "yolov5nu.pt"   # YOLOv5-n, Ultralytics anchor-free release
 YOLO_IMGSZ       = 320
 YOLO_EPOCHS      = 20
@@ -108,10 +108,10 @@ CROP_PAD         = 0.10            # 10 % margin around the box before squaring
 USE_GT_FALLBACK  = True            # if YOLO misses, use the hand-drawn box (logged as roi_source = "gt_fallback")
 RETRAIN_YOLO = RECROP = False      # True = ignore the cached result and redo the step
 
-# ── Preprocessing (Lesala) — inspected in §4 ───────────────────────────────
+# ── Preprocessing — inspected in §4 ───────────────────────────────
 PREPROCESS = dict(clip_limit=2.0, tile_grid=8, sigma=1.5, amount=1.0, threshold=2)
 
-# ── Baseline classifiers (Calvin) ──────────────────────────────────────────
+# ── Baseline classifiers ────────────────────────────────────────────────────
 HEAD_EPOCHS  = 50                  # brief: 30–50
 HOLDOUT_FRAC = 0.20                # share of each train animal's images held out for closed-set accuracy
 FEAT_BATCH   = 32
@@ -160,7 +160,7 @@ display(split_df.groupby("split").agg(animals=("animal_id", "nunique"), images=(
 """)
 
 md(r"""
-## 3. YOLO muzzle ROI detection *(Calvin Gacheru — Student B)*
+## 3. YOLO muzzle ROI detection
 
 **Pipeline order: detect → crop → enhance.**
 1. The detector is trained on the raw photographs, because those are what the camera produces in the field.
@@ -437,7 +437,7 @@ show_detections(crops_df[crops_df["roi_source"] != "yolo"], "Missed by YOLO (fal
 """)
 
 md(r"""
-## 4. Preprocessing module: CLAHE + unsharp mask *(Lesala — Student A)*
+## 4. Preprocessing module: CLAHE + unsharp mask
 
 Both filters run on the 300 × 300 crop. They are written as **torchvision-compatible transforms** (PIL image in, PIL image out), so they can be placed in any `transforms.Compose` and switched on or off for ablations.
 
@@ -530,7 +530,7 @@ q
 """)
 
 md(r"""
-## 5. Transfer-learning baselines: ResNet50 & VGG16_BN *(Calvin Gacheru — Student B; preprocessing ablation: Lesala — Student A)*
+## 5. Transfer-learning baselines: ResNet50 & VGG16_BN
 
 ### Evaluation protocol with a strict animal split
 A softmax classifier can only name animals it was trained on, and Week 1 deliberately keeps val and test animals out of training. Two questions are therefore measured separately:

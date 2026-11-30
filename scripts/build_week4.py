@@ -12,15 +12,15 @@ code = lambda s: cells.append(nbf.v4.new_code_cell(s.strip()))
 md(r"""
 # MPALA — Week 4: JPEG Robustness, Latency, t-SNE & Live Demo
 **DSA4050A Deep Learning for Computer Vision — Term Project**
-**Team:** Lesala (Student A) · Calvin Gacheru (Student B)
+**Team:** Lesala · Calvin Gacheru
 
-| Deliverable | Section | Owner |
-|---|---|---|
-| Lossy JPEG experiments at quality 100 / 50 / 25 (Pillow, 8×8 DCT) | §4 | Lesala (A) |
-| CPU vs GPU latency: model load time and ms/image, model alone and end to end | §5 | Calvin (B) |
-| t-SNE of the 128-d FaceNet embeddings, with cluster-separation scores | §6 | Calvin (B) |
-| Live demo: register a new cow from a few photos, then identify a query photo | §7 | Both |
-| Final results summary for the report | §8 | Both |
+| Deliverable | Section |
+|---|---|
+| Lossy JPEG experiments at quality 100 / 50 / 25 (Pillow, 8×8 DCT) | §4 |
+| CPU vs GPU latency: model load time and ms/image, model alone and end to end | §5 |
+| t-SNE of the 128-d FaceNet embeddings, with cluster-separation scores | §6 |
+| Live demo: register a new cow from a few photos, then identify a query photo | §7 |
+| Final results summary for the report | §8 |
 
 **Running locally.** `uv sync`, then run this notebook with the "Python 3.11 (mpala)" kernel. Weeks 1–3 must have run first. Week 4 reads:
 - the split and MD5 hashes from `outputs/week1/`
@@ -76,14 +76,14 @@ WORK_DIR   = DATA_ROOT / "week4"
 EMB_DIR    = WORK_DIR / "embeddings"
 EMB_DIR.mkdir(parents=True, exist_ok=True)
 
-# ── JPEG robustness (Lesala) ───────────────────────────────────────────────
+# ── JPEG robustness ─────────────────────────────────────────────────────────
 JPEG_QUALITIES  = [100, 50, 25]                  # brief
 EXTRA_QUALITIES = [10]                           # stress test beyond the brief
 CROP_TIERS = [None] + JPEG_QUALITIES + EXTRA_QUALITIES   # None = the stored Week 2 crop, not re-encoded
 RAW_TIERS  = JPEG_QUALITIES                      # the full photo is re-encoded before detection and cropping
 EVAL_BATCH = 16
 
-# ── Latency (Calvin) ───────────────────────────────────────────────────────
+# ── Latency ─────────────────────────────────────────────────────────────────
 LAT_WARMUP, LAT_ITERS = 10, 50                   # untimed warm-up calls, timed calls (batch 1)
 LAT_BATCH   = 16                                 # batched throughput
 LOAD_REPEATS = 3
@@ -237,7 +237,7 @@ for run, s in RUN_SPEC.items():
 """)
 
 md(r"""
-## 4. JPEG robustness *(Lesala — Student A)*
+## 4. JPEG robustness
 
 Field photos are often re-compressed, for example by messaging apps, cloud uploads or the phone's own storage settings. JPEG compression works on 8 × 8 pixel blocks:
 1. Each block is converted to frequencies with the **DCT** (discrete cosine transform).
@@ -471,7 +471,7 @@ savefig("04_jpeg_photo_examples")
 """)
 
 md(r"""
-## 5. Latency: CPU vs GPU *(Calvin Gacheru — Student B)*
+## 5. Latency: CPU vs GPU
 
 Every timing follows the same rules:
 - untimed **warm-up** calls come first, so one-off costs (memory allocation, kernel selection) are excluded
@@ -586,7 +586,7 @@ savefig("05_latency_end_to_end")
 """)
 
 md(r"""
-## 6. t-SNE of the embeddings *(Calvin Gacheru — Student B)*
+## 6. t-SNE of the embeddings
 
 t-SNE maps the embeddings of animals that no model was trained on (val and test) to 2-D. The learned embedding is shown next to the plain ImageNet backbone features from Week 2, so the effect of training is visible.
 
@@ -690,7 +690,7 @@ per_animal.head(8).round(3)
 """)
 
 md(r"""
-## 7. Live demo: register a new cow, then identify it *(both)*
+## 7. Live demo: register a new cow, then identify it
 
 This is the deployment workflow, run from **raw photographs** through the whole pipeline (YOLO → crop → CLAHE + unsharp → embedding):
 1. **Register:** each cow is enrolled from 3 photos. Its template is the mean of their embeddings.
@@ -838,11 +838,11 @@ if FINDINGS.exists():
 
 md(r"""
 ### Week 4 checklist
-- [ ] JPEG robustness table (`jpeg_robustness.csv`) and figures `01`–`04`, with crop-level vs full-photo compression discussed in the report *(Lesala — A)*
-- [ ] Latency tables (`latency_models.csv`, `latency_threads.csv`, `latency_end_to_end.csv`) and figure `05`. If no GPU numbers were measured, state that in the report *(Calvin — B)*
-- [ ] t-SNE figures `06`–`08` and the silhouette scores (`tsne_separation.csv`) *(Calvin — B)*
-- [ ] Demo figures `10_*` and the open-set threshold results (`open_set_test.csv`, figure `09`) *(both)*
-- [ ] Final report built from `week4_summary.json` / `headline_results.csv` and the Week 1–3 tables, with the A/B task division documented *(both)*
+- [x] JPEG robustness table (`jpeg_robustness.csv`) and figures `01`–`04`, with crop-level vs full-photo compression discussed in the report
+- [x] Latency tables (`latency_models.csv`, `latency_threads.csv`, `latency_end_to_end.csv`) and figure `05`. If no GPU numbers were measured, state that in the report
+- [x] t-SNE figures `06`–`08` and the silhouette scores (`tsne_separation.csv`)
+- [x] Demo figures `10_*` and the open-set threshold results (`open_set_test.csv`, figure `09`)
+- The final report is built from `week4_summary.json` / `headline_results.csv` and the Week 1–3 tables
 
 ### Notes for the final report
 - **Compute constraint.** Everything after Week 1 ran on a 4-core CPU with no GPU. State the deviations this forced: frozen-backbone feature caching, one partial fine-tune, and smaller detector and input sizes.

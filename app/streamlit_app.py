@@ -32,7 +32,10 @@ WEEK2 = OUTPUT_ROOT / "week2" / "week2_selection.json"
 WEEK4 = OUTPUT_ROOT / "week4" / "week4_summary.json"
 FALLBACK_THRESHOLD = 0.70  # used only until Week 4 has written its threshold
 
-st.set_page_config(page_title="MPALA Muzzle ID", page_icon="🐄", layout="wide")
+try:  # standalone run; inside app/presentation.py the page config is already set
+    st.set_page_config(page_title="MPALA Muzzle ID", layout="wide")
+except Exception:
+    pass
 
 
 # ---------------------------------------------------------------- model + register
@@ -100,7 +103,7 @@ thr_default, thr_source = default_threshold()
 
 # ---------------------------------------------------------------- sidebar
 with st.sidebar:
-    st.title("🐄 MPALA Muzzle ID")
+    st.title("MPALA Muzzle ID")
     st.caption("Identify cattle from a close-up photo of the muzzle print.")
     threshold = st.slider("Match threshold (cosine similarity)", 0.0, 1.0, round(thr_default, 3), 0.005,
                           help="A best match below this is reported as an unknown cow. Higher = fewer false "
@@ -117,7 +120,7 @@ with st.sidebar:
                     "- Wipe off mud or feed if you can.\n"
                     "- Avoid strong glare and deep shadow.")
 
-tab_id, tab_reg, tab_herd = st.tabs(["🔍 Identify", "➕ Register a cow", "📋 Herd"])
+tab_id, tab_reg, tab_herd = st.tabs(["Identify", "Register a cow", "Herd"])
 
 # ---------------------------------------------------------------- identify
 with tab_id:
@@ -147,10 +150,10 @@ with tab_id:
                 st.warning(f"### Unknown cow\nBest match **{res['top_k'][0][0]}** is only "
                            f"{res['similarity']:.3f}, below the threshold {threshold:.3f}.")
             if not found:
-                st.caption("⚠️ Without a detected muzzle the result is unreliable. Try a closer, sharper photo.")
+                st.caption("Without a detected muzzle the result is unreliable. Try a closer, sharper photo.")
             top = pd.DataFrame(res["top_k"], columns=["cow", "similarity"])
             top["above threshold"] = top["similarity"] >= threshold
-            st.dataframe(top, hide_index=True, use_container_width=True)
+            st.dataframe(top, hide_index=True, width="stretch")
 
         with st.expander("Wrong or unknown? Add this photo to a cow"):
             target = st.text_input("Cow ID", value="" if not res["accepted"] else res["animal_id"], key="fix_id")

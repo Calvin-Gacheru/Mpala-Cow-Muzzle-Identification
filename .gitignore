@@ -27,3 +27,8 @@ yolo_runs/
 # OS / editor
 .DS_Store
 .vscode/
+
+# Generated report HTML (the PDF is versioned)
+report/*.html
+!report/MPALA_Final_Report.pdf
+!report/poster/MPALA_Poster.pdf

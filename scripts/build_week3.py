@@ -12,15 +12,15 @@ code = lambda s: cells.append(nbf.v4.new_code_cell(s.strip()))
 md(r"""
 # MPALA — Week 3: Class Imbalance & Deep Embedding Learning
 **DSA4050A Deep Learning for Computer Vision — Term Project**
-**Team:** Lesala (Student A) · Calvin Gacheru (Student B)
+**Team:** Lesala · Calvin Gacheru
 
-| Deliverable | Section | Owner |
-|---|---|---|
-| Weighted Cross-Entropy (WCE): loss and weight-vector calculation | §3 | Lesala (A) |
-| Heavy augmentation: rotation ±15°, horizontal flip, brightness jitter, Gaussian blur, blackout masks, salt-and-pepper noise | §4 | Calvin (B) |
-| Triplet Loss / FaceNet: L2-normalised **128-d** embeddings | §5 | Calvin (B) |
-| Partial fine-tuning of ResNet50 with triplet loss and heavy augmentation | §7 | Calvin (B) |
-| **Comparative ablation table**: accuracy before vs after WCE and augmentation | §8 | Both |
+| Deliverable | Section |
+|---|---|
+| Weighted Cross-Entropy (WCE): loss and weight-vector calculation | §3 |
+| Heavy augmentation: rotation ±15°, horizontal flip, brightness jitter, Gaussian blur, blackout masks, salt-and-pepper noise | §4 |
+| Triplet Loss / FaceNet: L2-normalised **128-d** embeddings | §5 |
+| Partial fine-tuning of ResNet50 with triplet loss and heavy augmentation | §7 |
+| **Comparative ablation table**: accuracy before vs after WCE and augmentation | §8 |
 
 **Running locally.** `uv sync`, then run this notebook with the "Python 3.11 (mpala)" kernel. Week 2 must have run first. Week 3 reads:
 - the crops and the fit/holdout split from `outputs/week2/`
@@ -177,9 +177,9 @@ display(pd.DataFrame({s: {"images": len(KEYS[s]), "animals": len(set(IDS[s])), "
 md(r"""
 ### 2.1 Week 3 modules
 
-- `mpala/muzzle_imbalance.py`: class weights and per-class metrics *(Lesala)*
-- `mpala/muzzle_augment.py`: heavy augmentation *(Calvin)*
-- `mpala/muzzle_metric.py`: triplet losses, P × K sampling, head training on cached features, the partial fine-tune, and the shared evaluation *(Calvin)*
+- `mpala/muzzle_imbalance.py`: class weights and per-class metrics
+- `mpala/muzzle_augment.py`: heavy augmentation
+- `mpala/muzzle_metric.py`: triplet losses, P × K sampling, head training on cached features, the partial fine-tune, and the shared evaluation
 - `mpala/muzzle_infer.py`: the FaceNet head and the backbone + head model. Week 4 loads checkpoints through it.
 """)
 
@@ -201,7 +201,7 @@ from mpala.muzzle_infer import EmbeddingHead, MuzzleModel
 """)
 
 md(r"""
-## 3. Weighted Cross-Entropy *(Lesala — Student A)*
+## 3. Weighted Cross-Entropy
 
 With plain cross-entropy every **image** counts equally, so the animals with the most photos dominate the gradient. Weighted cross-entropy (WCE) multiplies each image's loss by a weight for its class, $w_{y_i}$:
 
@@ -261,7 +261,7 @@ print(f"PASS  weighted CE is scale-invariant | with equal per-image losses, the 
 """)
 
 md(r"""
-## 4. Heavy data augmentation *(Calvin Gacheru — Student B)*
+## 4. Heavy data augmentation
 
 Each augmentation mimics something that happens on a farm:
 
@@ -346,7 +346,7 @@ print(f"Augmented copies: {VIEWS[True].shape} | mean cosine similarity to the cl
 """)
 
 md(r"""
-## 5. Triplet Loss / FaceNet *(Calvin Gacheru — Student B)*
+## 5. Triplet Loss / FaceNet
 
 FaceNet learns an embedding $f(x)\in\mathbb{R}^{128}$ with $\lVert f(x)\rVert_2 = 1$, so that two photos of the same cow are close and photos of different cows are far apart:
 
@@ -446,7 +446,7 @@ pd.DataFrame(all_metrics).T.to_csv(OUTPUT_DIR / "ablation_results_raw.csv")
 """)
 
 md(r"""
-## 7. Run G: partial fine-tuning with triplet loss and heavy augmentation *(Calvin Gacheru — Student B)*
+## 7. Run G: partial fine-tuning with triplet loss and heavy augmentation
 
 | Setting | Value |
 |---|---|
@@ -659,11 +659,11 @@ if FINDINGS.exists():
 
 md(r"""
 ### Week 3 checklist
-- [ ] WCE: the weight-vector formula, figure `01_wce_weights.png` and `wce_weights.csv` *(Lesala — A)*
-- [ ] Augmentation figures `02`, `03` and `mpala/muzzle_augment.py` *(Calvin — B)*
-- [ ] Triplet / FaceNet: `mpala/muzzle_metric.py`, the loss unit checks, and the partial fine-tune (run G) *(Calvin — B)*
-- [ ] **Ablation table** (`ablation_table.csv` / `.md`), the 2 × 2 figure (`04`) and recall by class size (`06`) *(both)*
-- [ ] In the report, explain:
+- [x] WCE: the weight-vector formula, figure `01_wce_weights.png` and `wce_weights.csv`
+- [x] Augmentation figures `02`, `03` and `mpala/muzzle_augment.py`
+- [x] Triplet / FaceNet: `mpala/muzzle_metric.py`, the loss unit checks, and the partial fine-tune (run G)
+- [x] **Ablation table** (`ablation_table.csv` / `.md`), the 2 × 2 figure (`04`) and recall by class size (`06`)
+- In the report, explain:
   - which technique helped *closed-set* accuracy, which helped *unseen-animal* re-ID, and why the two can disagree
   - whether horizontal flipping is appropriate, given that a mirrored muzzle print is a different pattern
   - the CPU constraint: frozen-feature heads with offline augmentation for A–F, and one partial fine-tune at 224 px for G

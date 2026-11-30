@@ -11,16 +11,16 @@ code = lambda s: cells.append(nbf.v4.new_code_cell(s.strip()))
 md(r"""
 # MPALA — Week 1: Field Protocol, Dataset Ingestion & Strict ID Partitioning
 **DSA4050A Deep Learning for Computer Vision — Term Project**
-**Team:** Lesala (Student A) · Calvin Gacheru (Student B)
+**Team:** Lesala · Calvin Gacheru
 
-| Deliverable | Section | Owner |
-|---|---|---|
-| Field data collection protocol | §1 | Lesala (A) |
-| Metadata parsing: `animal_id`, capture time, source format | §4 | Lesala (A) |
-| Quality filtering and curation | §5 | Lesala (A) |
-| EDA: class frequency per animal, resolution distribution | §6 | Both |
-| Data-splitter script with **zero `animal_id` overlap** | §7 | Calvin (B) |
-| Custom PyTorch `Dataset` over per-animal folders, with leakage checks | §8 | Calvin (B) |
+| Deliverable | Section |
+|---|---|
+| Field data collection protocol | §1 |
+| Metadata parsing: `animal_id`, capture time, source format | §4 |
+| Quality filtering and curation | §5 |
+| EDA: class frequency per animal, resolution distribution | §6 |
+| Data-splitter script with **zero `animal_id` overlap** | §7 |
+| Custom PyTorch `Dataset` over per-animal folders, with leakage checks | §8 |
 
 **Running locally.** The notebook runs on a CPU-only machine with no Colab or Google Drive dependencies:
 
@@ -40,9 +40,11 @@ The Roboflow download happens once. Re-running the notebook reuses the files on 
 """)
 
 md(r"""
-## 1. Field Data Collection Protocol *(Lesala — Student A)*
+## 1. Field Data Collection Protocol
 
 **Goal:** close-up, sharp, high-resolution RGB photographs of each animal's muzzle, in which the bead and ridge pattern is clearly visible.
+
+**Site and sessions.** The herd was photographed at Mpala Research Centre, Laikipia County, Kenya, on 7 November 2026 (morning, afternoon and evening sessions) and 9 November 2026 (morning). The session times come from the camera filenames analysed in §4.1.
 
 **Equipment**
 - Smartphone rear main camera at full resolution, with flash and HDR off and no digital zoom beyond 2×, because digital zoom softens ridge detail.
@@ -172,7 +174,7 @@ print(f"\nPASS  every ingested image is on disk: {n_files} images in "
 """)
 
 md(r"""
-## 4. Image manifest and metadata parsing *(Lesala — Student A)*
+## 4. Image manifest and metadata parsing
 
 The manifest has one row per image, and every later step works from it.
 
@@ -306,7 +308,7 @@ animal_meta.head()
 """)
 
 md(r"""
-## 5. Quality filtering & curation *(Lesala — Student A; preprocessing guide, step 1)*
+## 5. Quality filtering & curation *(preprocessing guide, step 1)*
 
 Images are **flagged automatically** but **removed only after a person has looked at them**. To remove an image, add its filename to `outputs/week1/manual_exclusions.csv` (column `filename`, optional `reason`) and re-run from this section.
 
@@ -498,7 +500,7 @@ print("It is discarded and the data is re-split by animal_id in §7.")
 """)
 
 md(r"""
-## 7. Data-splitter script — strict `animal_id` partitioning *(Calvin Gacheru — Student B)*
+## 7. Data-splitter script — strict `animal_id` partitioning
 
 `mpala/split_by_animal.py` runs from the notebook and also from the command line:
 ```bash
@@ -564,7 +566,7 @@ print("PASS  command-line run produces the identical split")
 """)
 
 md(r"""
-## 8. Custom PyTorch `Dataset` and DataLoaders *(Calvin Gacheru — Student B)*
+## 8. Custom PyTorch `Dataset` and DataLoaders
 
 `MuzzleDataset` (`mpala/muzzle_dataset.py`) builds its index by **iterating over the per-animal folders** (`by_animal/<animal_id>/*.jpg`). It can be restricted to a set of animals or files, and `from_split()` restricts it to one split from §7.
 
